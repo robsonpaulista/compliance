@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function hasRole(role) {
+      return isAuthenticated() && 
+             request.auth.token.roles != null && 
+             role in request.auth.token.roles;
+    }
+    
+    function isAdmin() {
+      return hasRole('admin');
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+    
+    // Products collection
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow write: if hasRole('admin') || hasRole('gestor') || hasRole('qualidade');
+    }
+    
+    // Suppliers collection
+    match /suppliers/{supplierId} {
+      allow read: if isAuthenticated();
+      allow write: if hasRole('admin') || hasRole('recebimento');
+    }
+    
+    // Entries collection
+    match /entries/{entryId} {
+      allow read: if isAuthenticated();
+      allow create: if hasRole('operador_recebimento') || hasRole('recebimento') || isAdmin();
+      allow update: if hasRole('recebimento') || hasRole('qualidade') || isAdmin();
+    }
+    
+    // Batches collection
+    match /batches/{batchId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasRole('lider_producao') || hasRole('producao') || isAdmin();
+    }
+    
+    // Batch losses collection
+    match /batchLosses/{lossId} {
+      allow read: if isAuthenticated();
+      allow create: if hasRole('lider_producao') || hasRole('producao') || isAdmin();
+    }
+    
+    // Stock movements collection
+    match /stockMovements/{movId} {
+      allow read: if isAuthenticated();
+      allow create: if hasRole('estoque') || hasRole('fiscal') || isAdmin();
+    }
+    
+    // Inventories collection
+    match /inventories/{invId} {
+      allow read: if isAuthenticated();
+      allow create, update: if hasRole('estoque') || hasRole('fiscal') || isAdmin();
+      allow delete: if isAdmin();
+    }
+    
+    // Daily balances collection
+    match /dailyBalances/{balanceId} {
+      allow read: if isAuthenticated();
+      allow write: if false; // Apenas via cron/backend
+    }
+    
+    // Alerts collection
+    match /alerts/{alertId} {
+      allow read: if isAuthenticated();
+      allow update: if isAuthenticated(); // Usuários podem marcar como resolvido
+      allow create, delete: if false; // Apenas via backend
+    }
+    
+    // Audit logs collection
+    match /auditLogs/{logId} {
+      allow read: if hasRole('auditor') || hasRole('admin') || hasRole('gestor');
+      allow write: if false; // Apenas via backend
+    }
+    
+    // Thresholds collection
+    match /thresholds/{thresholdId} {
+      allow read: if isAuthenticated();
+      allow write: if hasRole('gestor') || hasRole('qualidade') || isAdmin();
+    }
+  }
+}
+

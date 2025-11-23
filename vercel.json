@@ -1,0 +1,13 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/daily-balance",
+      "schedule": "5 0 * * *"
+    },
+    {
+      "path": "/api/cron/check-expirations",
+      "schedule": "0 6 * * *"
+    }
+  ]
+}
+
